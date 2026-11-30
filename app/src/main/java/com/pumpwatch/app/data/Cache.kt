@@ -79,8 +79,11 @@ object KlineCache {
     private const val MAX_ENTRIES = 300
     private val cache = TtlCache<List<JsonArray>>(TTL_MS, MAX_ENTRIES)
 
+    internal fun keyFor(symbol: String, interval: String, limit: Int, marketType: String): String =
+        "$symbol|$interval|$limit|$marketType"
+
     suspend fun klines(symbol: String, interval: String, limit: Int, marketType: String): List<JsonArray> {
-        val key = "$symbol|$interval|$limit|$marketType"
+        val key = keyFor(symbol, interval, limit, marketType)
         cache.get(key)?.let { return it }
         val fresh = BinanceClient.api.klines(symbol, interval, limit, marketType)
         cache.put(key, fresh)
@@ -88,7 +91,7 @@ object KlineCache {
     }
 
     fun invalidate(symbol: String, interval: String, limit: Int, marketType: String) {
-        cache.invalidate("$symbol|$interval|$limit|$marketType")
+        cache.invalidate(keyFor(symbol, interval, limit, marketType))
     }
 
     fun clear() = cache.clear()
