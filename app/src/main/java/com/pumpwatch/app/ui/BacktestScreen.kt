@@ -56,8 +56,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private suspend fun getKlinesCached(symbol: String, interval: String, limit: Int): List<JsonArray> {
-    return try { SharedKlineCache.klines(symbol, interval, limit) } catch (_: Exception) { emptyList() }
+private fun marketTypeOf(isFutures: Boolean): String = if (isFutures) "FUTURES" else "SPOT"
+
+private suspend fun getKlinesCached(symbol: String, interval: String, limit: Int, marketType: String): List<JsonArray> {
+    return try { SharedKlineCache.klines(symbol, interval, limit, marketType) } catch (_: Exception) { emptyList() }
 }
 
 private data class Tf(val label: String, val interval: String, val limit: Int, val evalLast: Int, val hold: Int)
@@ -295,7 +297,7 @@ fun BacktestScreen() {
                                 loadState = BacktestLoadState.Running("در حال تحلیل $symbol (${processed + 1}/${coinsToTest.size})...")
                                 if (isFutures) {
                                     val tf = FUT_TIMEFRAMES.find { it.label == selectedTf } ?: FUT_TIMEFRAMES[2]
-                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", tf.interval, tf.limit) }
+                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", tf.interval, tf.limit, marketTypeOf(isFutures)) }
                                     sourcesUsed.add(klineSourceLabel(BinanceClient.api.lastSource(symbol)))
                                     if (klines.size >= 60) {
                                         analyzed++
@@ -305,7 +307,7 @@ fun BacktestScreen() {
                                     }
                                 } else {
                                     val hold = SPOT_HORIZONS.find { it.first == selectedHorizon }?.second ?: 30
-                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", "1d", 300) }
+                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", "1d", 300, "SPOT") }
                                     sourcesUsed.add(klineSourceLabel(BinanceClient.api.lastSource(symbol)))
                                     if (klines.size >= 210) {
                                         analyzed++
@@ -397,7 +399,7 @@ fun BacktestScreen() {
                                     val symbol = coin.symbol.uppercase(Locale.US)
                                     abProgress = "مقایسه $symbol (${processed + 1}/${coinsToTest.size})..."
                                     val tf = if (isFutures) FUT_TIMEFRAMES.find { it.label == selectedTf } ?: FUT_TIMEFRAMES[2] else Tf(selectedHorizon, "1d", 100, 0, SPOT_HORIZONS.find { it.first == selectedHorizon }?.second ?: 30)
-                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", tf.interval, tf.limit) }
+                                    val klines = withContext(Dispatchers.IO) { getKlinesCached("${symbol}USDT", tf.interval, tf.limit, marketTypeOf(isFutures)) }
                                     if (klines.size >= 60) {
                                         val bars = klines.map { k -> Bar(k[1].asDouble, k[2].asDouble, k[3].asDouble, k[4].asDouble) }
                                         val entryBar = 20
