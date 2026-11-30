@@ -111,7 +111,7 @@ object QuickScanner {
                             // با limit=100 گارد closes4h.size>=60 موتور هرگز true نمی‌شد
                             // (۱۰۰/۴=۲۵) و حداکثر امتیاز ممکن ۶۵ < ۷۰ می‌ماند → صفر سیگنال ساختاری.
                             // با ۴۰۰ کندل: 4h=100 ≥ 60 ✓ و لایهٔ رژیم معنادار می‌شود.
-                            val klines = KlineCache.klines("${symbol}USDT", "1h", 400)
+                            val klines = KlineCache.klines("${symbol}USDT", "1h", 400, "FUTURES")
                             if (klines.size < 100) {
                                 return@async ScanLine("$symbol: کندل کم (${klines.size})", null)
                             }
@@ -208,7 +208,7 @@ object QuickScanner {
                             // موتور برای ورودی ۱ساعته طراحی شده (aggregate 4 → 4h، aggregate 24 → روزانه).
                             // قبلاً کندل روزانه داده می‌شد → «4h» واقعی می‌شد ۴ روز و برچسب MTF دروغ بود.
                             // حالا اسپات هم ۱ساعته می‌خواند (۵۰۰ کندل ≈ ۲۰ روز) تا لایهٔ 4h موتور معتبر باشد.
-                            val klines = KlineCache.klines("${symbol}USDT", "1h", 500)
+                            val klines = KlineCache.klines("${symbol}USDT", "1h", 500, "SPOT")
                             if (klines.size < 100) {
                                 return@async ScanLine("$symbol: تاریخچه کم (${klines.size})", null)
                             }
