@@ -34,8 +34,7 @@ object ScoringEngine {
         days: Int = 300
     ): Pair<Int, Double> = withContext(Dispatchers.IO) {
         try {
-            val kl = KlineCache.klines(
-                "${symbol.uppercase(Locale.US)}USDT", "1d", days
+            val kl = KlineCache.klines("${symbol.uppercase(Locale.US, "SPOT")}USDT", "1d", days
             )
             val candles = if (live) kl.dropLast(1) else kl
             if (candles.size < 200) return@withContext 0 to 12.0

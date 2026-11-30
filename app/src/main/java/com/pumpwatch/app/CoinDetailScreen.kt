@@ -445,7 +445,7 @@ fun CoinDetailScreen(coin: CoinMarket, onBack: () -> Unit) {
                         // و خارج از scope Sprint 3 است.
                         var candleCloseTs = 0L
                         try {
-                            val kl = KlineCache.klines(sym + "USDT", tf, 3)
+                            val kl = KlineCache.klines(sym + "USDT", tf, 3, "SPOT")
                             if (kl.size >= 2) {
                                 candleCloseTs = kl[kl.size - 2][6].asLong
                             } else if (kl.size == 1) {
