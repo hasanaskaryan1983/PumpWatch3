@@ -15,7 +15,7 @@ class MarketTypeGuardTest {
         repeat(8) {
             val candidate = File(dir, "app/src/main/java/$relativeFromAppMain")
             if (candidate.exists()) return candidate
-            dir = dir.parentFile ?: break
+            dir = dir.parentFile ?: return@repeat
         }
         throw AssertionError(
             "Cannot locate app/src/main/java/$relativeFromAppMain from ${System.getProperty("user.dir")}"
