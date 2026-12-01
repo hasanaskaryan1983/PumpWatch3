@@ -498,7 +498,7 @@ private fun AddCoinDialog(
                 var availableCoins by remember { mutableStateOf<List<CoinMarket>>(emptyList()) }
                 LaunchedEffect(Unit) {
                     try {
-                        availableCoins = ApiClient.getQuickCoins()
+                        availableCoins = ApiClient.getTop1000Coins()
                     } catch (e: Exception) {
                         // در صورت خطا، لیست خالی می‌ماند
                     }
