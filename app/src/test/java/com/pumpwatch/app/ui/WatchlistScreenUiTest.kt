@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import com.pumpwatch.app.store.WatchGroup
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -38,7 +39,7 @@ class WatchlistScreenUiTest {
     @Test
     fun `banner hidden when storage is secure`() {
         // حالت عادی: flag insecure ست نشده
-        rule.setContent { WatchlistScreen() }
+        rule.setContent { WatchlistScreen(initialGroups = listOf(WatchGroup(name = "پیش‌فرض"))) }
         rule.mainClock.advanceTimeBy(1000)
         
         // بنر قرمز نباید نمایش داده شود
@@ -54,7 +55,7 @@ class WatchlistScreenUiTest {
             .putBoolean("secure_storage_fell_back", true)
             .apply()
 
-        rule.setContent { WatchlistScreen() }
+        rule.setContent { WatchlistScreen(initialGroups = listOf(WatchGroup(name = "پیش‌فرض"))) }
         rule.mainClock.advanceTimeBy(1000)
 
         // بنر قرمز باید نمایش داده شود
@@ -75,7 +76,7 @@ class WatchlistScreenUiTest {
             .putBoolean("secure_storage_fell_back", true)
             .apply()
 
-        rule.setContent { WatchlistScreen() }
+        rule.setContent { WatchlistScreen(initialGroups = listOf(WatchGroup(name = "پیش‌فرض"))) }
         rule.mainClock.advanceTimeBy(1000)
 
         // ایموجی هشدار باید وجود داشته باشد
@@ -85,7 +86,7 @@ class WatchlistScreenUiTest {
     @Test
     fun `eval status card always shown regardless of storage state`() {
         // تست در حالت secure
-        rule.setContent { WatchlistScreen() }
+        rule.setContent { WatchlistScreen(initialGroups = listOf(WatchGroup(name = "پیش‌فرض"))) }
         rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("ارزیابی توسط MonitorWorker", substring = true).assertExists()
     }
@@ -97,7 +98,7 @@ class WatchlistScreenUiTest {
             .putBoolean("secure_storage_fell_back", true)
             .apply()
 
-        rule.setContent { WatchlistScreen() }
+        rule.setContent { WatchlistScreen(initialGroups = listOf(WatchGroup(name = "پیش‌فرض"))) }
         rule.mainClock.advanceTimeBy(1000)
         
         // هر دو کارت باید نمایش داده شوند

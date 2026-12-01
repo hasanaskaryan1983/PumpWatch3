@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pumpwatch.app.data.ApiClient
 import com.pumpwatch.app.data.CoinMarket
+import com.pumpwatch.app.store.WatchGroup
+import com.pumpwatch.app.store.WatchlistStore
 import com.pumpwatch.app.data.DataEnvelope
 import com.pumpwatch.app.data.DataStatus
 import com.pumpwatch.app.data.ServedFrom
@@ -106,7 +108,10 @@ private fun fmtPrice(p: Double): String = when {
 }
 
 @Composable
-fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
+fun WatchlistScreen(
+    onCoinClick: (CoinMarket) -> Unit = {},
+    initialGroups: List<WatchGroup>? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -114,15 +119,30 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
     val isStorageInsecure = prefs.getBoolean("secure_storage_fell_back", false)
 
     var selectedCategory by remember { mutableStateOf(0) }
-    val categories = remember {
+
+    // P1-1 گام ۲: دسته‌ها از WatchlistStore خوانده می‌شوند، مگر اینکه در تست initialGroups تزریق شود.
+    val categories = remember(initialGroups) {
         mutableStateOf(
-            listOf(
-                WatchlistCategory(0, "دسته ۱"),
-                WatchlistCategory(1, "دسته ۲"),
-                WatchlistCategory(2, "دسته ۳"),
-                WatchlistCategory(3, "دسته ۴"),
-                WatchlistCategory(4, "دسته ۵")
-            )
+            runCatching {
+                val groups = initialGroups ?: WatchlistStore.loadGroups(context)
+                groups.map { g ->
+                    WatchlistCategory(
+                        id = g.name.hashCode(),
+                        name = g.name,
+                        coins = g.coins.map { c ->
+                            WatchlistCoin(
+                                coinId = c.id,
+                                symbol = c.symbol,
+                                name = c.name
+                            )
+                        }.toMutableList()
+                    )
+                }.ifEmpty {
+                    listOf(WatchlistCategory(0, "پیش‌فرض"))
+                }
+            }.getOrElse {
+                listOf(WatchlistCategory(0, "پیش‌فرض"))
+            }
         )
     }
 
@@ -158,12 +178,12 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
     }
 
     LaunchedEffect(selectedCategory) {
-        if (categories.value[selectedCategory].coins.isNotEmpty() && marketState is WatchlistMarketState.Idle) {
+        if ((categories.value.getOrNull(selectedCategory)?.coins?.isNotEmpty() == true) && marketState is WatchlistMarketState.Idle) {
             refreshPrices()
         }
     }
 
-    val currentCategory = categories.value[selectedCategory]
+    val currentCategory = categories.value.getOrNull(selectedCategory) ?: WatchlistCategory(-1, "")
     val readyEnv = (marketState as? WatchlistMarketState.Ready)?.envelope
     val isStale = readyEnv?.let { (System.currentTimeMillis() - it.observedAtMs) / 1000L > 300 } ?: false
 
@@ -243,7 +263,7 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
                 FilterChip(
                     selected = selectedCategory == index,
                     onClick = { selectedCategory = index },
-                    label = { Text("دسته ${index + 1} (${categories.value[index].coins.size}/10)", fontSize = 11.sp) },
+                    label = { val cat = categories.value.getOrNull(index); Text("دسته ${index + 1} (${cat?.coins?.size ?: 0}/10)", fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PumpWatchPalette.TabWatchlist,
                         selectedLabelColor = PumpWatchPalette.Ink,
@@ -324,7 +344,7 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
         AddCoinDialog(
             onDismiss = { showAddCoinDialog = false },
             onCoinSelected = { coinId, symbol, name ->
-                categories.value[selectedCategory].coins.add(WatchlistCoin(coinId, symbol, name))
+                categories.value.getOrNull(selectedCategory)?.coins?.add(WatchlistCoin(coinId, symbol, name))
                 showAddCoinDialog = false
                 if (marketState is WatchlistMarketState.Idle) refreshPrices()
             }
