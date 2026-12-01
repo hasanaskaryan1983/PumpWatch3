@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pumpwatch.app.data.ApiClient
 import com.pumpwatch.app.data.CoinMarket
+import com.pumpwatch.app.store.WatchCoin
 import com.pumpwatch.app.store.WatchGroup
 import com.pumpwatch.app.store.WatchlistStore
 import com.pumpwatch.app.data.DataEnvelope
@@ -65,7 +66,8 @@ import java.util.Locale
 data class WatchlistCategory(
     val id: Int,
     val name: String,
-    val coins: MutableList<WatchlistCoin> = mutableListOf()
+    val coins: MutableList<WatchlistCoin> = mutableListOf(),
+    val groupId: String = ""
 )
 
 data class WatchlistCoin(
@@ -74,6 +76,27 @@ data class WatchlistCoin(
     val name: String,
     val alerts: MutableList<PriceAlert> = mutableListOf()
 )
+
+fun watchGroupsToCategories(groups: List<WatchGroup>): List<WatchlistCategory> {
+    if (groups.isEmpty()) {
+        return listOf(WatchlistCategory(0, "پیش‌فرض"))
+    }
+
+    return groups.mapIndexed { index, g ->
+        WatchlistCategory(
+            id = index,
+            name = g.name,
+            coins = g.coins.map { c ->
+                WatchlistCoin(
+                    coinId = c.id,
+                    symbol = c.symbol,
+                    name = c.name
+                )
+            }.toMutableList(),
+            groupId = g.id
+        )
+    }
+}
 
 data class PriceAlert(
     val id: String,
@@ -120,28 +143,22 @@ fun WatchlistScreen(
 
     var selectedCategory by remember { mutableStateOf(0) }
 
-    // P1-1 گام ۲: دسته‌ها از WatchlistStore خوانده می‌شوند، مگر اینکه در تست initialGroups تزریق شود.
+    // P1-1 گام ۳: دسته‌ها از WatchlistStore خوانده/نوشته می‌شوند؛ در تست initialGroups تزریق می‌شود.
     val categories = remember(initialGroups) {
         mutableStateOf(
             runCatching {
-                val groups = initialGroups ?: WatchlistStore.loadGroups(context)
-                groups.map { g ->
-                    WatchlistCategory(
-                        id = g.name.hashCode(),
-                        name = g.name,
-                        coins = g.coins.map { c ->
-                            WatchlistCoin(
-                                coinId = c.id,
-                                symbol = c.symbol,
-                                name = c.name
-                            )
-                        }.toMutableList()
-                    )
-                }.ifEmpty {
-                    listOf(WatchlistCategory(0, "پیش‌فرض"))
+                val groups = initialGroups ?: run {
+                    val loaded = WatchlistStore.loadGroups(context)
+                    if (loaded.isEmpty()) {
+                        WatchlistStore.addGroup(context, "پیش‌فرض")
+                        WatchlistStore.loadGroups(context)
+                    } else {
+                        loaded
+                    }
                 }
+                watchGroupsToCategories(groups)
             }.getOrElse {
-                listOf(WatchlistCategory(0, "پیش‌فرض"))
+                watchGroupsToCategories(emptyList())
             }
         )
     }
@@ -344,7 +361,27 @@ fun WatchlistScreen(
         AddCoinDialog(
             onDismiss = { showAddCoinDialog = false },
             onCoinSelected = { coinId, symbol, name ->
-                categories.value.getOrNull(selectedCategory)?.coins?.add(WatchlistCoin(coinId, symbol, name))
+                val category = categories.value.getOrNull(selectedCategory)
+                val newCoin = WatchlistCoin(coinId, symbol, name)
+
+                category?.coins?.add(newCoin)
+                categories.value = categories.value.toList()
+
+                if (initialGroups == null && category != null && category.groupId.isNotEmpty()) {
+                    val persisted = runCatching {
+                        WatchlistStore.addCoin(
+                            context,
+                            category.groupId,
+                            WatchCoin(id = coinId, symbol = symbol, name = name)
+                        )
+                    }.getOrDefault(false)
+
+                    if (!persisted) {
+                        category.coins.remove(newCoin)
+                        categories.value = categories.value.toList()
+                    }
+                }
+
                 showAddCoinDialog = false
                 if (marketState is WatchlistMarketState.Idle) refreshPrices()
             }
