@@ -74,8 +74,8 @@ class WatchlistPipelineIntegrationTest {
         val updated = WatchlistStore.markTriggered(
             groups = groups,
             fired = fired,
-            priceFor = { coinId -> prices[coinId] },
-            now = 12345L
+            priceOf = { coinId -> prices[coinId] },
+            nowMs = 12345L
         )
 
         val triggeredAlert = updated[0].coins[0].alerts[0]
@@ -136,8 +136,8 @@ class WatchlistPipelineIntegrationTest {
         val updated = WatchlistStore.markTriggered(
             groups = groups,
             fired = fired,
-            priceFor = { coinId -> prices[coinId] },
-            now = 999L
+            priceOf = { coinId -> prices[coinId] },
+            nowMs = 999L
         )
 
         val btcAlert = updated[0].coins.first { it.id == "btc" }.alerts[0]
