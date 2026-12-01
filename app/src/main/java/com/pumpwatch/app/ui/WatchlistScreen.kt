@@ -75,7 +75,7 @@ private fun WatchGroup.toCategory(): WatchlistCategory {
 
 private fun WatchCoin.toWatchlistCoin(): WatchlistCoin {
     return WatchlistCoin(
-        coinId = this.coinId,
+        coinId = this.id,
         symbol = this.symbol,
         name = this.name
     )
@@ -184,12 +184,12 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
     }
 
     LaunchedEffect(selectedCategory) {
-        if (categories.value[selectedCategory].coins.isNotEmpty() && marketState is WatchlistMarketState.Idle) {
+        if (categories[selectedCategory].coins.isNotEmpty() && marketState is WatchlistMarketState.Idle) {
             refreshPrices()
         }
     }
 
-    val currentCategory = categories.value[selectedCategory]
+    val currentCategory = categories[selectedCategory]
     val readyEnv = (marketState as? WatchlistMarketState.Ready)?.envelope
     val isStale = readyEnv?.let { (System.currentTimeMillis() - it.observedAtMs) / 1000L > 300 } ?: false
 
@@ -269,7 +269,7 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
                 FilterChip(
                     selected = selectedCategory == index,
                     onClick = { selectedCategory = index },
-                    label = { Text("دسته ${index + 1} (${categories.value[index].coins.size}/10)", fontSize = 11.sp) },
+                    label = { Text("دسته ${index + 1} (${categories[index].coins.size}/10)", fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PumpWatchPalette.TabWatchlist,
                         selectedLabelColor = PumpWatchPalette.Ink,
@@ -350,7 +350,7 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
         AddCoinDialog(
             onDismiss = { showAddCoinDialog = false },
             onCoinSelected = { coinId, symbol, name ->
-                categories.value[selectedCategory].coins.add(WatchlistCoin(coinId, symbol, name))
+                categories[selectedCategory].coins.add(WatchlistCoin(coinId, symbol, name))
                 showAddCoinDialog = false
                 if (marketState is WatchlistMarketState.Idle) refreshPrices()
             }
