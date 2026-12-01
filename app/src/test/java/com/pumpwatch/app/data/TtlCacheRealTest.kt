@@ -32,7 +32,7 @@ class TtlCacheRealTest {
         // Mutation Sanity: اگر TtlCache فقط قدیمی‌ترین را حذف کند (FIFO)، این تست شکست می‌خورد
         assertNotNull("A باید باقی بماند چون اخیراً دسترسی داشته", cache.get("A"))
         assertNull("B باید حذف شود چون کم‌استفاده‌ترین بوده", cache.get("B"))
-        assertNotNull("C باید وجود داشته باشد", cache.get("C")
+        assertNotNull("C باید وجود داشته باشد", cache.get("C"))
     }
 
     @Test
