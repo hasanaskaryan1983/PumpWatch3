@@ -196,14 +196,12 @@ internal class SingleFlight<T> {
 
 object ApiClient {
 
-    private val app: Context? by lazy {
-        try {
-            val cl = Class.forName("android.app.ActivityThread")
-            cl.getMethod("currentApplication").invoke(null) as? Context
-        } catch (_: Exception) {
-            null
-        }
-    }
+    // P0-9: حذف بازتاب ActivityThread → تزریق صریح Context
+    @Volatile
+    var appContext: Context? = null
+        internal set
+
+    private val app: Context? get() = appContext
 
     private val gson = Gson()
 
