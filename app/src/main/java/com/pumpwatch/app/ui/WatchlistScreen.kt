@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pumpwatch.app.data.ApiClient
 import com.pumpwatch.app.data.CoinMarket
+import com.pumpwatch.app.store.WatchlistStore
+import com.pumpwatch.app.store.WatchGroup
+import com.pumpwatch.app.store.WatchCoin
 import com.pumpwatch.app.data.DataEnvelope
 import com.pumpwatch.app.data.DataStatus
 import com.pumpwatch.app.data.ServedFrom
@@ -59,6 +62,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+
+
+// P1-1 گام 2: تبدیل WatchGroup به WatchlistCategory
+private fun WatchGroup.toCategory(): WatchlistCategory {
+    return WatchlistCategory(
+        id = this.name.hashCode(), // استفاده از hashCode برای تبدیل String به Int
+        name = this.name,
+        coins = this.coins.map { it.toWatchlistCoin() }.toMutableList()
+    )
+}
+
+private fun WatchCoin.toWatchlistCoin(): WatchlistCoin {
+    return WatchlistCoin(
+        coinId = this.coinId,
+        symbol = this.symbol,
+        name = this.name
+    )
+}
 
 data class WatchlistCategory(
     val id: Int,
@@ -114,16 +135,21 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
     val isStorageInsecure = prefs.getBoolean("secure_storage_fell_back", false)
 
     var selectedCategory by remember { mutableStateOf(0) }
-    val categories = remember {
-        mutableStateOf(
-            listOf(
-                WatchlistCategory(0, "دسته ۱"),
-                WatchlistCategory(1, "دسته ۲"),
-                WatchlistCategory(2, "دسته ۳"),
-                WatchlistCategory(3, "دسته ۴"),
-                WatchlistCategory(4, "دسته ۵")
-            )
-        )
+    
+    // P1-1 گام 2: لود دسته‌بندی‌ها از WatchlistStore به‌جای هاردکد
+    var categories by remember { mutableStateOf<List<WatchlistCategory>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        try {
+            val groups = WatchlistStore.loadGroups(context)
+            categories = groups.map { it.toCategory() }
+            if (categories.isEmpty()) {
+                // اگر هیچ گروهی وجود نداشت، یک گروه پیش‌فرض بساز
+                categories = listOf(WatchlistCategory(0, "پیش‌فرض"))
+            }
+        } catch (e: Exception) {
+            // در صورت خطا، دسته‌بندی پیش‌فرض
+            categories = listOf(WatchlistCategory(0, "پیش‌فرض"))
+        }
     }
 
     var marketState by remember { mutableStateOf<WatchlistMarketState>(WatchlistMarketState.Idle) }
