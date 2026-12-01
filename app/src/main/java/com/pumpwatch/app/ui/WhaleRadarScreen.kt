@@ -129,7 +129,166 @@ private fun WhaleAnalysisTab(context: Context, scope: kotlinx.coroutines.Corouti
     var envelope by remember { mutableStateOf<DataEnvelope<WhaleFlowResult>?>(null) }
 
     fun analyze() {
-        // P0-6: رادار آدرس واقعی نهنگ ندارد → دنبال‌کردن اینجا غیرفعال است.
+        val cleanSymbol = symbol.trim().uppercase()
+        if (cleanSymbol.isEmpty()) { 
+            onInfo("❌ لطفاً نماد را وارد کنید")
+            return 
+        }
+        
+        scope.launch {
+            loading = true
+            try {
+                val res = withContext(Dispatchers.IO) { 
+                    WhaleFlowEngine.analyze(symbol = cleanSymbol + "USDT", limit = 1000) 
+                }
+                
+                val status = if (res != null) DataStatus.SUCCESS else DataStatus.EMPTY_VALID
+                
+                envelope = DataEnvelope(
+                    data = res,
+                    source = res?.source ?: "Unknown Source",
+                    observedAtMs = System.currentTimeMillis(),
+                    servedFrom = ServedFrom.NETWORK,
+                    status = status
+                )
+                
+                if (res == null) {
+                    onInfo("⚠️ تراکنش بزرگی در بازهٔ زمانی فعلی یافت نشد")
+                } else {
+                    onInfo("✅ تحلیل جریان نمونه کامل شد")
+                }
+            } catch (e: Exception) {
+                envelope = DataEnvelope(
+                    data = null,
+                    source = "Network Error / Unknown",
+                    observedAtMs = System.currentTimeMillis(),
+                    status = DataStatus.FAILURE
+                )
+                onInfo("⚠️ خطا در دریافت داده: ${e.message}")
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GlassCard(accent = PumpWatchPalette.TabWhale, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("🔍 تحلیل جریان‌های نمونه با حجم بالا", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = PumpWatchPalette.Text)
+                Text("نماد توکن را وارد کنید تا آمار تراکنش‌های کلان در بازهٔ مشخص بررسی شود", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                TextField(
+                    value = symbol,
+                    onValueChange = { symbol = it },
+                    placeholder = { Text("نماد... (BTC, ETH, SOL)", fontSize = 11.sp, color = PumpWatchPalette.MutedDim) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    singleLine = true,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = PumpWatchPalette.GlassDeep,
+                        unfocusedContainerColor = PumpWatchPalette.GlassDeep,
+                        focusedTextColor = PumpWatchPalette.Text,
+                        unfocusedTextColor = PumpWatchPalette.Text,
+                        cursorColor = PumpWatchPalette.TabWhale,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    )
+                )
+                Button(
+                    onClick = { analyze() },
+                    enabled = !loading,
+                    colors = ButtonDefaults.buttonColors(containerColor = PumpWatchPalette.TabWhale, contentColor = PumpWatchPalette.Ink),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (loading) CircularProgressIndicator(modifier = Modifier.size(14.dp), color = PumpWatchPalette.Ink, strokeWidth = 2.dp)
+                    Text("🔍 شروع تحلیل", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // 🚀 P0 Tab 03: نمایش وضعیت‌های Sealed Outcomes
+        when (envelope?.status) {
+            DataStatus.FAILURE -> {
+                GlassCard(accent = PumpWatchPalette.Negative, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("⚠️ خطا در دریافت داده‌های زنجیره", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PumpWatchPalette.Negative)
+                        Text("اتصال به گره‌های شبکه یا ارائه‌دهندهٔ داده برقرار نشد.", fontSize = 10.sp, color = PumpWatchPalette.Muted, textAlign = TextAlign.Center)
+                        Button(
+                            onClick = { analyze() },
+                            colors = ButtonDefaults.buttonColors(containerColor = PumpWatchPalette.Negative.copy(alpha = 0.2f), contentColor = PumpWatchPalette.Text),
+                            shape = RoundedCornerShape(8.dp)
+                        ) { Text("تلاش مجدد", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+            
+            DataStatus.EMPTY_VALID -> {
+                GlassCard(accent = PumpWatchPalette.Muted, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("😴 تراکنش بزرگی با معیارهای فعلی یافت نشد", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PumpWatchPalette.Muted)
+                        Text("این به معنای عدم فعالیت نیست، بلکه حجم معاملات در بازهٔ بررسی شده از آستانهٔ تعریف‌شده پایین‌تر بوده است.", fontSize = 10.sp, color = PumpWatchPalette.Muted, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            
+            DataStatus.SUCCESS -> {
+                val res = envelope!!.data!!
+                val ageSec = envelope!!.ageSec()
+                
+                GlassCard(accent = PumpWatchPalette.TabWhale, modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("📊 آمار جریان نمونه", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = PumpWatchPalette.Text)
+                            Spacer(Modifier.weight(1f))
+                            // 🚀 P0 Tab 03: نمایش شفاف متادیتا (Source, Window, Age)
+                            Surface(color = PumpWatchPalette.Info.copy(alpha = 0.15f), shape = RoundedCornerShape(6.dp)) {
+                                Text(
+                                    "منبع: ${envelope!!.source} • بازه: ${res.windowTrades} تراکنش • سن: ${ageSec}ث",
+                                    fontSize = 8.sp, color = PumpWatchPalette.Info, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("جهت‌گیری جریان:", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                            Text(
+                                when (res.pressure) {
+                                    WhaleFlowEngine.PRESSURE_ACCUMULATION -> "جریان ورودی خالص مثبت"
+                                    WhaleFlowEngine.PRESSURE_DISTRIBUTION -> "جریان خروجی خالص مثبت"
+                                    WhaleFlowEngine.PRESSURE_NO_WHALE -> "بدون فعالیت نهنگ در پنجره"
+                                    else -> "متعادل"
+                                },
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = when (res.pressure) {
+                                    WhaleFlowEngine.PRESSURE_ACCUMULATION -> PumpWatchPalette.Positive
+                                    WhaleFlowEngine.PRESSURE_DISTRIBUTION -> PumpWatchPalette.Negative
+                                    WhaleFlowEngine.PRESSURE_NO_WHALE -> PumpWatchPalette.Muted
+                                    else -> PumpWatchPalette.Warning
+                                }
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("تعداد تراکنش‌های کلان:", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                            Text("${res.whaleTrades}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PumpWatchPalette.Info)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("بزرگ‌ترین تراکنش نمونه:", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                            Text("$${String.format(Locale.US, "%,.0f", res.largestSampleTrade)}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PumpWatchPalette.Warning)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("نسبت حجم خرید به کل:", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                            Text(if (res.whaleTrades == 0) "—" else "${(res.buyRatio * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (res.whaleTrades == 0) PumpWatchPalette.Muted else PumpWatchPalette.Positive)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("آستانهٔ نهنگ (adaptive):", fontSize = 10.sp, color = PumpWatchPalette.Muted)
+                            Text("$${String.format(Locale.US, "%,.0f", res.adaptiveThresholdUsed)}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PumpWatchPalette.Info)
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        // P0-6: رادار آدرس واقعی نهنگ ندارد → دنبال‌کردن اینجا غیرفعال است.
                         Button(
                             onClick = { },
                             enabled = false,
