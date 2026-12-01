@@ -1,0 +1,41 @@
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+build/
+app/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs (P0-7)
+*.log
+run_tests*.log
+build_apk.log
+
+# Zero-byte junk (P0-7)
+0
+0.0
+LOSS
+WIN
+klines[i][4]
+
+# Gradle
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Sensitive
+*.jks
+*.keystore
+!gradle.properties
