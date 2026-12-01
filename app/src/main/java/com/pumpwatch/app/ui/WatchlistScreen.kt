@@ -141,7 +141,8 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
         try {
             val groups = WatchlistStore.loadGroups(context)
             groups.map { it.toCategory() }.ifEmpty { listOf(WatchlistCategory(0, "پیش‌فرض")) }
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
+            // Robolectric/Keystore ممکن است Error پرتاب کند
             listOf(WatchlistCategory(0, "پیش‌فرض"))
         }
     }
