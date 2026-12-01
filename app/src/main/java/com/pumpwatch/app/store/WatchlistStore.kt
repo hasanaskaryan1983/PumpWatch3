@@ -307,12 +307,52 @@ object WatchlistStore {
         return p.getBoolean("watchlist_last_eval_ok", true) to p.getLong("watchlist_last_eval_ts", 0L)
     }
 
+    internal fun checkAndFireCore(
+        groups: List<WatchGroup>,
+        priceOf: (String) -> Double?,
+        nowMs: Long,
+        save: (List<WatchGroup>) -> Boolean,
+        notifyOne: (WatchCoin, WatchAlert, Double?) -> Unit,
+        markEvalOk: (Boolean) -> Unit,
+        onSaveFailed: () -> Unit = {}
+    ): Int {
+        if (groups.isEmpty()) {
+            markEvalOk(true)
+            return 0
+        }
+
+        val fired = evaluate(groups, priceOf)
+        if (fired.isEmpty()) {
+            markEvalOk(true)
+            return 0
+        }
+
+        val updated = markTriggered(groups, fired, priceOf, nowMs)
+        val saved = save(updated)
+        if (!saved) {
+            onSaveFailed()
+            markEvalOk(false)
+            return 0
+        }
+
+        fired.forEach { (_, coinId, alert) ->
+            val coin = groups.flatMap { it.coins }.find { it.id == coinId }
+            if (coin != null) {
+                notifyOne(coin, alert, priceOf(coinId))
+            }
+        }
+
+        markEvalOk(true)
+        return fired.size
+    }
+
     suspend fun checkAndFire(ctx: Context): Int {
         val groups = loadGroups(ctx)
         if (groups.isEmpty()) {
             markEval(ctx, ok = true)
             return 0
         }
+
         val coins = try {
             ApiClient.getTop1000Coins()
         } catch (e: Exception) {
@@ -320,25 +360,20 @@ object WatchlistStore {
             markEval(ctx, ok = false)
             return 0
         }
+
         val priceMap = coins.associate { it.id to it.current_price }
-        val fired = evaluate(groups) { priceMap[it] }
-        if (fired.isEmpty()) {
-            markEval(ctx, ok = true)
-            return 0
-        }
-        val updated = markTriggered(groups, fired, { priceMap[it] }, System.currentTimeMillis())
-        val saved = saveGroups(ctx, updated)
-        if (!saved) {
-            Log.w("WatchlistStore", "checkAndFire: triggered alerts could not be persisted")
-            markEval(ctx, ok = false)
-            return 0
-        }
-        fired.forEach { (groupId, coinId, alert) ->
-            val coin = groups.flatMap { it.coins }.find { it.id == coinId }
-            if (coin != null) notify(ctx, coin, alert, priceMap[coinId])
-        }
-        markEval(ctx, ok = true)
-        return fired.size
+
+        return checkAndFireCore(
+            groups = groups,
+            priceOf = { priceMap[it] },
+            nowMs = System.currentTimeMillis(),
+            save = { saveGroups(ctx, it) },
+            notifyOne = { coin, alert, price -> notify(ctx, coin, alert, price) },
+            markEvalOk = { ok -> markEval(ctx, ok) },
+            onSaveFailed = {
+                Log.w("WatchlistStore", "checkAndFire: triggered alerts could not be persisted")
+            }
+        )
     }
 
     private fun notify(ctx: Context, coin: WatchCoin, a: WatchAlert, price: Double?) {
