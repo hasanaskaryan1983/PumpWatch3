@@ -1,4 +1,5 @@
 package com.pumpwatch.app.ui
+import android.content.pm.ApplicationInfo
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -168,6 +169,10 @@ fun WatchlistScreen(
     var selectedCoinForAlert by remember { mutableStateOf<WatchlistCoin?>(null) }
     var showAlertDialog by remember { mutableStateOf(false) }
 
+    // P1-1 گام ۵a: اجرای دستی DEBUG همان منطق MonitorWorker.checkAndFire
+    var debugWatchlistCheckMessage by remember { mutableStateOf<String?>(null) }
+    val isDebugBuild = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
     fun refreshPrices() {
         scope.launch {
             marketState = WatchlistMarketState.Loading
@@ -242,6 +247,41 @@ fun WatchlistScreen(
                 }
             }
         }
+        if (isDebugBuild) {
+            GlassCard(accent = PumpWatchPalette.Warning, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🧪", fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
+                        Column {
+                            Text("بررسی دستی هشدارها (DEBUG)", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("همان WatchlistStore.checkAndFire را با داده واقعی اجرا می‌کند؛ مخصوص build دیباگ.", fontSize = 9.sp, color = PumpWatchPalette.Muted)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                debugWatchlistCheckMessage = "در حال بررسی..."
+                                try {
+                                    val fired = withContext(Dispatchers.IO) {
+                                        WatchlistStore.checkAndFire(context)
+                                    }
+                                    debugWatchlistCheckMessage = "✅ بررسی انجام شد؛ هشدارهای فعال‌شده: $fired"
+                                } catch (t: Throwable) {
+                                    debugWatchlistCheckMessage = "❌ خطا: ${t.message ?: t::class.java.simpleName}"
+                                }
+                            }
+                        }) {
+                            Text("▶ اجرای checkAndFire", fontSize = 10.sp, color = PumpWatchPalette.Warning)
+                        }
+                    }
+                    val debugMsg = debugWatchlistCheckMessage
+                    if (debugMsg != null) {
+                        Text(debugMsg, fontSize = 9.sp, color = PumpWatchPalette.Muted, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        }
+
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),

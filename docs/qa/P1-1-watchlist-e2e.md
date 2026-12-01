@@ -183,3 +183,43 @@ P1-1 real E2E passes only if all are true:
 - WorkManager timing can be delayed by battery optimization.
 - Notification permission may be revoked by OEM settings.
 - CI currently does not run connected Android tests.
+
+---
+
+## No-adb / Termux path: DEBUG-only manual trigger
+
+If `adb` is not available, use the debug APK produced by CI.
+
+### Steps
+
+1. Download the latest `pumpdump-debug-apk` artifact from the successful CI run.
+2. Install it on the Android device.
+3. Open PumpWatch → Watchlist.
+4. Add `BTC`.
+5. Create an alert:
+   - Condition: ABOVE
+   - Price: `1`
+6. Force-stop the app and reopen it.
+7. Verify BTC and alert still exist.
+8. In Watchlist, find the DEBUG card:
+   - “بررسی دستی هشدارها (DEBUG)”
+9. Tap:
+   - “▶ اجرای checkAndFire”
+10. Expected result:
+   - Message like: `✅ بررسی انجام شد؛ هشدارهای فعال‌شده: 1`
+   - A real notification appears with title containing `واچ‌لیست` and BTC.
+
+### What this proves
+
+- Real persistence through `WatchlistStore` / `SecureStorage`
+- Real network fetch through `ApiClient.getTop1000Coins()`
+- Real alert evaluation through `WatchlistStore.checkAndFire()`
+- Real notification delivery path through `WatchlistStore.notify()`
+
+### What this does NOT prove
+
+- WorkManager periodic scheduling itself
+- Automatic background execution after 30 minutes
+- Connected Android instrumentation test
+
+Those remain separate evidence requirements if full automated E2E is desired.
