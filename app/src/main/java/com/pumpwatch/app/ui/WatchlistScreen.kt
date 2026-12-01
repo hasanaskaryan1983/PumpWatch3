@@ -436,15 +436,35 @@ private fun AddCoinDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(16.dp))
-                val sampleCoins = listOf(
-                    Triple("bitcoin", "BTC", "Bitcoin"),
-                    Triple("ethereum", "ETH", "Ethereum"),
-                    Triple("solana", "SOL", "Solana"),
-                    Triple("cardano", "ADA", "Cardano"),
-                    Triple("ripple", "XRP", "XRP")
-                )
-                sampleCoins.forEach { (id, symbol, name) ->
-                    if (searchQuery.isEmpty() || symbol.contains(searchQuery, true) || name.contains(searchQuery, true)) {
+                
+                // P1-1 گام ۱: دریافت لیست واقعی کوین‌ها به‌جای هاردکد
+                var availableCoins by remember { mutableStateOf<List<CoinMarket>>(emptyList()) }
+                LaunchedEffect(Unit) {
+                    try {
+                        availableCoins = ApiClient.getQuickCoins()
+                    } catch (e: Exception) {
+                        // در صورت خطا، لیست خالی می‌ماند
+                    }
+                }
+
+                val displayCoins = if (searchQuery.isEmpty()) {
+                    availableCoins.take(20)
+                } else {
+                    availableCoins.filter { 
+                        it.symbol.contains(searchQuery, ignoreCase = true) || 
+                        it.name.contains(searchQuery, ignoreCase = true) 
+                    }.take(20)
+                }
+
+                if (availableCoins.isEmpty()) {
+                    Text("در حال بارگذاری...", fontSize = 12.sp, color = PumpWatchPalette.Muted, modifier = Modifier.padding(vertical = 8.dp))
+                } else if (displayCoins.isEmpty()) {
+                    Text("موردی یافت نشد", fontSize = 12.sp, color = PumpWatchPalette.Muted, modifier = Modifier.padding(vertical = 8.dp))
+                } else {
+                    displayCoins.forEach { coin ->
+                        val id = coin.id ?: coin.symbol.lowercase()
+                        val symbol = coin.symbol.uppercase()
+                        val name = coin.name
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable { onCoinSelected(id, symbol, name) }.padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
