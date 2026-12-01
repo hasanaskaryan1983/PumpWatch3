@@ -137,18 +137,12 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
     var selectedCategory by remember { mutableStateOf(0) }
     
     // P1-1 گام 2: لود دسته‌بندی‌ها از WatchlistStore به‌جای هاردکد
-    var categories by remember { mutableStateOf<List<WatchlistCategory>>(emptyList()) }
-    LaunchedEffect(Unit) {
+    val categories = remember {
         try {
             val groups = WatchlistStore.loadGroups(context)
-            categories = groups.map { it.toCategory() }
-            if (categories.isEmpty()) {
-                // اگر هیچ گروهی وجود نداشت، یک گروه پیش‌فرض بساز
-                categories = listOf(WatchlistCategory(0, "پیش‌فرض"))
-            }
+            groups.map { it.toCategory() }.ifEmpty { listOf(WatchlistCategory(0, "پیش‌فرض")) }
         } catch (e: Exception) {
-            // در صورت خطا، دسته‌بندی پیش‌فرض
-            categories = listOf(WatchlistCategory(0, "پیش‌فرض"))
+            listOf(WatchlistCategory(0, "پیش‌فرض"))
         }
     }
 
