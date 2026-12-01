@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.pumpwatch.app.data.FollowedWhalesStore
+import com.pumpwatch.app.data.FollowedWhale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -937,6 +939,42 @@ internal fun ChainForensicsSection(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Black,
                             color = if (w.multiplier >= 2) VGreen else VGray
+                        )
+                    }
+
+                    // P0-6b: دکمهٔ دنبال‌کردن نهنگ با آدرس واقعی
+                    val isFollowing = FollowedWhalesStore.isFollowing(context, w.addr)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Button(
+                            onClick = {
+                                if (isFollowing) {
+                                    FollowedWhalesStore.removeWhale(context, w.addr)
+                                } else {
+                                    val threshold = (w.boughtUsd * 0.1).coerceAtLeast(10_000.0)
+                                    FollowedWhalesStore.addWhale(context, FollowedWhale(
+                                        address = w.addr,
+                                        symbol = symbol,
+                                        alertThreshold = threshold
+                                    ))
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFollowing) PumpWatchPalette.Negative else PumpWatchPalette.Positive,
+                                contentColor = PumpWatchPalette.Ink
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.height(24.dp)
+                        ) {
+                            Text(
+                                if (isFollowing) "❌ حذف" else "❤️ دنبال",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            "آستانه: $${String.format(Locale.US, "%,.0f", (w.boughtUsd * 0.1).coerceAtLeast(10_000.0))}",
+                            fontSize = 8.sp,
+                            color = PumpWatchPalette.Muted
                         )
                     }
 
