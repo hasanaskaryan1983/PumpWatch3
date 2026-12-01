@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import com.pumpwatch.app.store.SecureStorage
+import com.pumpwatch.app.wallet.domain.AddressValidator
 
 /**
  * 🚀 Commit 93: ذخیره نهنگ‌های دنبال‌شده
@@ -88,12 +89,18 @@ object FollowedWhalesStore {
         }
     }
 
-    fun addWhale(context: Context, whale: FollowedWhale) {
+    internal fun isValidFollowAddress(address: String): Boolean =
+        address.isNotBlank() && !address.equals("N/A", ignoreCase = true) && AddressValidator.isValid(address)
+
+    fun addWhale(context: Context, whale: FollowedWhale): Boolean {
+        if (!isValidFollowAddress(whale.address)) return false
         val list = load(context).toMutableList()
         if (list.none { it.address == whale.address }) {
             list.add(whale)
             save(context, list)
+            return true
         }
+        return false
     }
 
     fun removeWhale(context: Context, address: String) {
