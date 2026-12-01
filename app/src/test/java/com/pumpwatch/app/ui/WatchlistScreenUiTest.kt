@@ -6,8 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import com.pumpwatch.app.store.WatchlistStore
-import com.pumpwatch.app.store.WatchGroup
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -35,8 +33,6 @@ class WatchlistScreenUiTest {
         // پاک کردن همهٔ state ها قبل از هر تست
         ctx.getSharedPreferences("pumpwatch_prefs", 0).edit().clear().apply()
         ctx.getSharedPreferences("pumpwatch_secure_prefs", 0).edit().clear().apply()
-        // P1-1: ایجاد گروه پیش‌فرض برای جلوگیری از IndexOutOfBoundsException
-        WatchlistStore.saveGroups(ctx, listOf(WatchGroup(name = "پیش‌فرض")))
     }
 
     @Test
