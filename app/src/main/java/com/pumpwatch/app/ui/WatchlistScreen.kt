@@ -184,7 +184,7 @@ fun WatchlistScreen(onCoinClick: (CoinMarket) -> Unit = {}) {
         }
     }
 
-    val currentCategory = categories.getOrNull(selectedCategory) ?: return@LaunchedEffect
+    val currentCategory = categories.getOrNull(selectedCategory) ?: return
     val readyEnv = (marketState as? WatchlistMarketState.Ready)?.envelope
     val isStale = readyEnv?.let { (System.currentTimeMillis() - it.observedAtMs) / 1000L > 300 } ?: false
 
