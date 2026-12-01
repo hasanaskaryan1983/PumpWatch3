@@ -229,16 +229,16 @@ class CacheTest {
         cache.put("b", "2")
         cache.put("c", "3")
 
+        // به‌روزرسانی 'a' آن را به انتهای صف (جدیدترین/MRU) منتقل می‌کند
         cache.put("a", "1-updated")
         assertEquals("size باید بدون تغییر بماند", 3, cache.size())
-        assertEquals("1-updated", cache.get("a"))
-        assertEquals("2", cache.get("b"))
-        assertEquals("3", cache.get("c"))
 
-        // حالا entry جدید: قدیمی‌ترین در order فعلی = b (چون a تازه‌تر شده)
+        // حالا ترتیب قدیمی به جدید: b, c, a
+        // افزودن 'd' باید 'b' را که قدیمی‌ترین است حذف کند
         cache.put("d", "4")
+        
         assertEquals(3, cache.size())
-        assertNull("b باید evict شود (قدیمی‌ترین در order فعلی)", cache.get("b"))
+        assertNull("b باید evict شود (قدیمی‌ترین)", cache.get("b"))
         assertEquals("1-updated", cache.get("a"))
         assertEquals("3", cache.get("c"))
         assertEquals("4", cache.get("d"))
