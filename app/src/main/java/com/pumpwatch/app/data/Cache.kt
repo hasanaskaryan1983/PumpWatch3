@@ -18,7 +18,7 @@ class TtlCache<V>(
 
     private class Entry<V>(val value: V, val storedAtMs: Long)
 
-    private val map = LinkedHashMap<String, Entry<V>>()
+    private val map = LinkedHashMap<String, Entry<V>>(16, 0.75f, true)
 
     @Synchronized
     fun get(key: String): V? {
