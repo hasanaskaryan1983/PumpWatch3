@@ -256,49 +256,36 @@ fun WatchlistScreen(
             }
         }
 
-        GlassCard(accent = PumpWatchPalette.Info, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-                Text("ℹ️", fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
-                Column {
-                    Text("ارزیابی توسط MonitorWorker", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    Text("هشدارها در پس‌زمینه و با دادهٔ برچسب‌دار بررسی می‌شوند.", fontSize = 9.sp, color = PumpWatchPalette.Muted)
-                }
-            }
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("ℹ️", fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
+            Text("ارزیابی توسط MonitorWorker · بررسی پس‌زمینه با دادهٔ برچسب‌دار", fontSize = 9.sp, color = PumpWatchPalette.Muted)
         }
+
         if (isDebugBuild) {
-            GlassCard(accent = PumpWatchPalette.Warning, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🧪", fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
-                        Column {
-                            Text("بررسی دستی هشدارها (DEBUG)", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("همان WatchlistStore.checkAndFire را با داده واقعی اجرا می‌کند؛ مخصوص build دیباگ.", fontSize = 9.sp, color = PumpWatchPalette.Muted)
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = {
-                            scope.launch {
-                                debugWatchlistCheckMessage = "در حال بررسی..."
-                                try {
-                                    val fired = withContext(Dispatchers.IO) {
-                                        WatchlistStore.checkAndFire(context)
-                                    }
-                                    debugWatchlistCheckMessage = "✅ بررسی انجام شد؛ هشدارهای فعال‌شده: $fired"
-                                } catch (t: Throwable) {
-                                    debugWatchlistCheckMessage = "❌ خطا: ${t.message ?: t::class.java.simpleName}"
-                                }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("🧪", fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
+                TextButton(onClick = {
+                    scope.launch {
+                        debugWatchlistCheckMessage = "در حال بررسی..."
+                        try {
+                            val fired = withContext(Dispatchers.IO) {
+                                WatchlistStore.checkAndFire(context)
                             }
-                        }) {
-                            Text("▶ اجرای checkAndFire", fontSize = 10.sp, color = PumpWatchPalette.Warning)
+                            debugWatchlistCheckMessage = "✅ فعال‌شده: $fired"
+                        } catch (t: Throwable) {
+                            debugWatchlistCheckMessage = "❌ ${t.message ?: t::class.java.simpleName}"
                         }
                     }
-                    val debugMsg = debugWatchlistCheckMessage
-                    if (debugMsg != null) {
-                        Text(debugMsg, fontSize = 9.sp, color = PumpWatchPalette.Muted, modifier = Modifier.padding(top = 4.dp))
-                    }
+                }) {
+                    Text("▶ اجرای checkAndFire", fontSize = 10.sp, color = PumpWatchPalette.Warning)
+                }
+                val debugMsg = debugWatchlistCheckMessage
+                if (debugMsg != null) {
+                    Text(debugMsg, fontSize = 9.sp, color = PumpWatchPalette.Muted, modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }
+
 
 
         Row(
