@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.pumpwatch.app.data.ApiClient
 import com.pumpwatch.app.data.CoinMarket
 import com.pumpwatch.app.store.WatchCoin
+import com.pumpwatch.app.store.WatchAlert
 import com.pumpwatch.app.store.WatchGroup
 import com.pumpwatch.app.store.WatchlistStore
 import com.pumpwatch.app.data.DataEnvelope
@@ -91,12 +92,26 @@ fun watchGroupsToCategories(groups: List<WatchGroup>): List<WatchlistCategory> {
                 WatchlistCoin(
                     coinId = c.id,
                     symbol = c.symbol,
-                    name = c.name
+                    name = c.name,
+                    alerts = c.alerts.map { a ->
+                        PriceAlert(
+                            id = a.id,
+                            condition = if (a.above) AlertCondition.ABOVE else AlertCondition.BELOW,
+                            price = a.threshold,
+                            isActive = a.triggeredAt == null
+                        )
+                    }.toMutableList()
                 )
             }.toMutableList(),
             groupId = g.id
         )
     }
+}
+
+fun priceAlertToWatchAlert(alert: PriceAlert): WatchAlert? = when (alert.condition) {
+    AlertCondition.ABOVE -> WatchAlert(id = alert.id, above = true, threshold = alert.price)
+    AlertCondition.BELOW -> WatchAlert(id = alert.id, above = false, threshold = alert.price)
+    AlertCondition.CHANGE_UP, AlertCondition.CHANGE_DOWN -> null
 }
 
 data class PriceAlert(
@@ -172,6 +187,9 @@ fun WatchlistScreen(
     // P1-1 گام ۵a: اجرای دستی DEBUG همان منطق MonitorWorker.checkAndFire
     var debugWatchlistCheckMessage by remember { mutableStateOf<String?>(null) }
     val isDebugBuild = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    // P1-1 گام ۵c: پیام نتیجهٔ ذخیره/حذف هشدار
+    var alertMutationMessage by remember { mutableStateOf<String?>(null) }
 
     fun refreshPrices() {
         scope.launch {
@@ -374,7 +392,7 @@ fun WatchlistScreen(
                         changeText = changeText,
                         changeColor = changeColor,
                         coverageNote = coverageNote,
-                        onAlertClick = { selectedCoinForAlert = coin; showAlertDialog = true },
+                        onAlertClick = { selectedCoinForAlert = coin; showAlertDialog = true; alertMutationMessage = null },
                         onRemoveClick = { currentCategory.coins.removeAt(index) }
                     )
                 }
@@ -433,9 +451,57 @@ fun WatchlistScreen(
             coin = selectedCoinForAlert!!,
             allowMutation = allowMutation,
             blockReason = blockReason,
-            onDismiss = { showAlertDialog = false; selectedCoinForAlert = null },
-            onAlertAdded = { alert -> selectedCoinForAlert?.alerts?.add(alert) },
-            onAlertRemoved = { alertId -> selectedCoinForAlert?.alerts?.removeIf { it.id == alertId } }
+            mutationMessage = alertMutationMessage,
+            onDismiss = { showAlertDialog = false; selectedCoinForAlert = null; alertMutationMessage = null },
+            onAlertAdded = { alert ->
+                val coin = selectedCoinForAlert
+                if (coin != null) {
+                    if (initialGroups != null) {
+                        coin.alerts.add(alert)
+                        categories.value = categories.value.toList()
+                    } else {
+                        val watchAlert = priceAlertToWatchAlert(alert)
+                        if (watchAlert == null) {
+                            alertMutationMessage = "⚠️ هشدار درصدی فعلاً ذخیره نمی‌شود؛ فقط «بالاتر از» و «پایین‌تر از» پشتیبانی می‌شود."
+                        } else if (currentCategory.groupId.isEmpty()) {
+                            alertMutationMessage = "❌ گروه فعلی برای ذخیرهٔ هشدار نامعتبر است."
+                        } else {
+                            val persisted = runCatching {
+                                WatchlistStore.addAlert(context, currentCategory.groupId, coin.coinId, watchAlert)
+                            }.getOrDefault(false)
+                            if (persisted) {
+                                coin.alerts.add(alert)
+                                categories.value = categories.value.toList()
+                                alertMutationMessage = "✅ هشدار ذخیره شد."
+                            } else {
+                                alertMutationMessage = "❌ ذخیرهٔ هشدار ناموفق بود (ذخیره‌سازی امن)."
+                            }
+                        }
+                    }
+                }
+            },
+            onAlertRemoved = { alertId ->
+                val coin = selectedCoinForAlert
+                if (coin != null) {
+                    if (initialGroups != null) {
+                        coin.alerts.removeIf { it.id == alertId }
+                        categories.value = categories.value.toList()
+                    } else if (currentCategory.groupId.isEmpty()) {
+                        alertMutationMessage = "❌ گروه فعلی برای حذف هشدار نامعتبر است."
+                    } else {
+                        val persisted = runCatching {
+                            WatchlistStore.removeAlert(context, currentCategory.groupId, coin.coinId, alertId)
+                        }.getOrDefault(false)
+                        if (persisted) {
+                            coin.alerts.removeIf { it.id == alertId }
+                            categories.value = categories.value.toList()
+                            alertMutationMessage = "✅ هشدار حذف شد."
+                        } else {
+                            alertMutationMessage = "❌ حذف هشدار ناموفق بود."
+                        }
+                    }
+                }
+            }
         )
     }
 }
@@ -582,6 +648,7 @@ private fun ManageAlertDialog(
     coin: WatchlistCoin,
     allowMutation: Boolean,
     blockReason: String?,
+    mutationMessage: String? = null,
     onDismiss: () -> Unit,
     onAlertAdded: (PriceAlert) -> Unit,
     onAlertRemoved: (String) -> Unit
@@ -598,6 +665,13 @@ private fun ManageAlertDialog(
                 if (!allowMutation && blockReason != null) {
                     Surface(color = PumpWatchPalette.Negative.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
                         Text(blockReason, fontSize = 9.sp, color = PumpWatchPalette.Negative, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                if (mutationMessage != null) {
+                    Surface(color = PumpWatchPalette.Info.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
+                        Text(mutationMessage, fontSize = 9.sp, color = PumpWatchPalette.Info, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
                     }
                     Spacer(Modifier.height(8.dp))
                 }

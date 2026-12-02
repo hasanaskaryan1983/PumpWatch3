@@ -223,3 +223,16 @@ If `adb` is not available, use the debug APK produced by CI.
 - Connected Android instrumentation test
 
 Those remain separate evidence requirements if full automated E2E is desired.
+
+---
+
+## P1-1 step 5c: alert persistence scope
+
+- `ABOVE` / `BELOW` alerts are persisted via `WatchlistStore.addAlert` and restored on reload.
+- `CHANGE_UP` / `CHANGE_DOWN` are NOT persisted in this step; UI shows an honest message.
+- Adding an alert now shows «✅ هشدار ذخیره شد.» on success.
+
+## DEBUG card availability
+
+The DEBUG card only appears in debug builds (`FLAG_DEBUGGABLE`).
+Use artifact `pumpdump-debug-apk`, not `pumpwatch-release-signed`.
