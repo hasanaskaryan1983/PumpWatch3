@@ -358,6 +358,6 @@ object BinanceClient {
 
     suspend fun candles(symbol: String, tf: String): List<BinanceCandle> {
         val sym = symbol.uppercase().removeSuffix("USDT")
-        return MultiExchange.fetchKlines(sym, tf, 200)
+        return MultiExchange.fetchKlines(sym, tf, 200, "SPOT")
     }
 }

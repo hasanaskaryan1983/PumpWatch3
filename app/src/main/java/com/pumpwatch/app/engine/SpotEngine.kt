@@ -77,7 +77,7 @@ object SpotEngine {
         val all = (symbols + "BTC").distinct()
         for (sym in all) {
             try {
-                val k = BinanceClient.api.klines("${sym}USDT", "1d", 300)
+                val k = BinanceClient.api.klines("${sym}USDT", "1d", 300, "SPOT")
                 if (k.size < 210) continue
                 val closes = k.map { it[4].asDouble }
                 scanned++
@@ -117,7 +117,7 @@ object SpotEngine {
             if (!above200 || !trendUp || !strong) continue
 
             // EMA20 برای فیلتر پولبک سبک
-            val kl = try { BinanceClient.api.klines("${s.sym}USDT", "1d", 60) } catch (_: Exception) { null }
+            val kl = try { BinanceClient.api.klines("${s.sym}USDT", "1d", 60, "SPOT") } catch (_: Exception) { null }
             val closes60 = kl?.map { it[4].asDouble } ?: continue
             val ema20 = emaLast(closes60, 20)
 
@@ -172,7 +172,7 @@ object SpotEngine {
 
     private suspend fun btcMacro(): MacroResult {
         return try {
-            val k = BinanceClient.api.klines("BTCUSDT", "1d", 260)
+            val k = BinanceClient.api.klines("BTCUSDT", "1d", 260, "SPOT")
             if (k.size < 210) return MacroResult(true, 0.0)
             val closes = k.map { it[4].asDouble }
             val e = emaLast(closes, 200)
