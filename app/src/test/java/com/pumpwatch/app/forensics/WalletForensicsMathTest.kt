@@ -26,7 +26,7 @@ class WalletForensicsMathTest {
         val agg = ForensicsAgg()
         agg.addBuy(10000.0, 0.0, 1000L)  // خرید بدون توکن
         
-        assertTrue(agg.avgEntry().isNaN())
+        assertEquals(0.0, agg.avgEntry(), 0.0)
     }
 
     @Test

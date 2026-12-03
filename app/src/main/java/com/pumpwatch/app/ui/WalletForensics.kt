@@ -71,7 +71,7 @@ internal class ForensicsAgg {
     var first = Long.MAX_VALUE
     var n = 0
     var maxSingle = 0.0
-    fun avgEntry(): Double = if (tokens > 0.0) usd / tokens else Double.NaN
+    fun avgEntry(): Double = if (tokens > 0.0) usd / tokens else 0.0
     fun addBuy(usdAmount: Double, tokenAmount: Double, ts: Long) {
         usd += usdAmount
         if (tokenAmount > 0.0) tokens += tokenAmount
