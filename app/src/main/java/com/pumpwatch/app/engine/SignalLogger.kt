@@ -120,7 +120,7 @@ object SignalLogger {
 
     suspend fun livePrice(symbol: String): Double? = withContext(Dispatchers.IO) {
         try {
-            val kl = BinanceClient.api.klines("${symbol.uppercase()}USDT", "1h", 2)
+            val kl = BinanceClient.api.klines("${symbol.uppercase()}USDT", "1h", 2, "SPOT")
             if (kl.isNotEmpty()) return@withContext kl.last()[4].asDouble
         } catch (_: Exception) { }
         try {

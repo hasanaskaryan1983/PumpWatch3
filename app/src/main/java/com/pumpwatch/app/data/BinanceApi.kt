@@ -200,7 +200,7 @@ object MultiExchange {
      *    - truncate به limit
      *    - cache
      */
-    suspend fun fetchKlines(symbolUpper: String, interval: String, limit: Int, marketType: String = "SPOT"): List<BinanceCandle> {
+    suspend fun fetchKlines(symbolUpper: String, interval: String, limit: Int, marketType: String): List<BinanceCandle> {
         val key = "$symbolUpper|$interval|$limit|$marketType"
         GlobalKlineCache.get(key)?.let { return it }
 
@@ -224,7 +224,7 @@ object MultiExchange {
         }
     }
 
-    private suspend fun fetchKlinesNetwork(symbolUpper: String, interval: String, limit: Int, marketType: String = "SPOT"): List<BinanceCandle> {
+    private suspend fun fetchKlinesNetwork(symbolUpper: String, interval: String, limit: Int, marketType: String): List<BinanceCandle> {
         // 1) Bybit
         try {
             val category = if (isFut(marketType)) "linear" else "spot"
@@ -320,7 +320,7 @@ object BinanceClient {
     val api: KlineCompat = KlineCompat
 
     object KlineCompat {
-        suspend fun klines(symbol: String, interval: String, limit: Int, marketType: String = "SPOT"): List<JsonArray> {
+        suspend fun klines(symbol: String, interval: String, limit: Int, marketType: String): List<JsonArray> {
             val sym = symbol.uppercase().removeSuffix("USDT")
             val step = intervalMs(interval)
             return MultiExchange.fetchKlines(sym, interval, limit, marketType).map { c -> toJsonArray(c, step) }

@@ -296,7 +296,7 @@ fun TradesScreen() {
                 val res = withContext(Dispatchers.IO) {
                     val coins = try { ApiClient.getTop1000Coins() } catch (_: Exception) { emptyList() }
                     coins.firstOrNull { it.symbol.equals(q, true) }?.let { return@withContext Triple(it.current_price, "CEX #${it.market_cap_rank ?: "-"}", it.symbol.uppercase(Locale.US)) }
-                    try { val kl = BinanceClient.api.klines("${q.uppercase(Locale.US)}USDT", "1h", 5); if (kl.isNotEmpty()) return@withContext Triple(kl.last()[4].asDouble, "Binance", q.uppercase(Locale.US)) } catch (_: Exception) { }
+                    try { val kl = BinanceClient.api.klines("${q.uppercase(Locale.US)}USDT", "1h", 5, "SPOT"); if (kl.isNotEmpty()) return@withContext Triple(kl.last()[4].asDouble, "Binance", q.uppercase(Locale.US)) } catch (_: Exception) { }
                     val pool = try { GeckoTerminal.api.searchPools(q).data?.firstOrNull { it.attributes != null } } catch (_: Exception) { null }
                     pool?.let { p -> val price = p.attributes?.priceUsd?.toDoubleOrNull(); if (price != null) { val sym = (p.attributes?.name ?: "?").split("/").firstOrNull()?.trim() ?: q.uppercase(Locale.US); return@withContext Triple(price, "DEX", sym) } }
                     null
@@ -334,7 +334,7 @@ fun TradesScreen() {
                 var closedNow = 0
                 openTrades().forEach { t ->
                     val px = if (t.tier == "DEX") dexInfo[t.symbol]?.first
-                    else if (t.tier == "دستی") coins.firstOrNull { it.symbol.equals(t.symbol, true) }?.current_price ?: try { BinanceClient.api.klines("${t.symbol}USDT", "1h", 2).last()[4].asDouble } catch (_: Exception) { null }
+                    else if (t.tier == "دستی") coins.firstOrNull { it.symbol.equals(t.symbol, true) }?.current_price ?: try { BinanceClient.api.klines("${t.symbol}USDT", "1h", 2, "SPOT").last()[4].asDouble } catch (_: Exception) { null }
                     else coins.firstOrNull { it.symbol.equals(t.symbol, true) }?.current_price
                     if (px != null && px > 0) if (updateTrail(t, px)) closedNow++
                 }

@@ -422,7 +422,7 @@ private suspend fun performAnalysis(candidate: AssetCandidate): CoinAnalysis {
     
     if (candidate.venue.startsWith("CEX")) {
         try {
-            val kl = BinanceClient.api.klines("${candidate.symbol}USDT", "1h", 100)
+            val kl = BinanceClient.api.klines("${candidate.symbol}USDT", "1h", 100, "SPOT")
             closes = kl.map { it[4].asDouble }
             if (closes.size >= 35) dataQualityChecks++ else status = AnalysisStatus.Partial
         } catch (_: Throwable) {

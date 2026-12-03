@@ -161,7 +161,7 @@ private suspend fun closesFor(coinId: String, tf: String): List<Double> {
 
 private suspend fun binanceData(symbol: String, interval: String): Pair<List<Double>, List<Double>>? {
     return try {
-        val kl = BinanceClient.api.klines(symbol + "USDT", interval, 100)
+        val kl = BinanceClient.api.klines(symbol + "USDT", interval, 100, "SPOT")
         Pair(kl.map { it[4].asDouble }, kl.map { it[5].asDouble })
     } catch (_: Exception) {
         null
