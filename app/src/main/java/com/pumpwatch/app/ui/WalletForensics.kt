@@ -71,7 +71,7 @@ internal class ForensicsAgg {
     var first = Long.MAX_VALUE
     var n = 0
     var maxSingle = 0.0
-    fun avgEntry(): Double = if (tokens > 0.0) usd / tokens else 0.0
+    fun avgEntry(): Double = if (tokens > 0.0) usd / tokens else Double.NaN
     fun addBuy(usdAmount: Double, tokenAmount: Double, ts: Long) {
         usd += usdAmount
         if (tokenAmount > 0.0) tokens += tokenAmount
@@ -79,6 +79,41 @@ internal class ForensicsAgg {
         if (usdAmount > maxSingle) maxSingle = usdAmount
         if (ts < first) first = ts
     }
+}
+
+// P0-3: Known addresses to filter out (AMM pools, routers, programs, burn, hot wallets)
+private val KNOWN_AMM_POOLS = setOf(
+    // Solana DEX programs
+    "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8", // Raydium AMM
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK", // Raydium CLMM
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",  // Orca Whirlpool
+    "9W959DqEETiGZocYWCQPaJ6sBmUzgfxXfqGeTEdp3aQP", // Orca Aquafarm
+    "PhoeNiXZ8ByJGLkxNfZRnkUfjvmuYqLR89jjFHGqdXY", // Phoenix
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo", // Meteora DLMM
+    "Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6XySNX8J86ve1", // Meteora Dynamic AMM
+    "PSwapMdSai8tjrEXcxFeQth87xC4r2sa4MD1FSgT5Cy",  // PancakeSwap
+    "BSwp6bEBihVLgtJRKGepjcWL2ioGwHFeXqpNAbG1Kw2F"  // Serum DEX
+)
+
+private val KNOWN_ROUTERS = setOf(
+    "JUP6LkbZ7S1qLTDNAmoMTQzJnXc6vKy2CbXyA5y5y5y", // Jupiter v6
+    "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB", // Jupiter v4
+    "9qUxMSWBGAeNmXusQHuLgSu8Y1vz4yY5tNu1r6PQ4Y5r"  // 1inch
+)
+
+private val KNOWN_BURN_ADDRESSES = setOf(
+    "1nc1nerator11111111111111111111111111111111", // Solana burn
+    "So11111111111111111111111111111111111111112", // Wrapped SOL mint
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"  // Token program
+)
+
+/**
+ * P0-3: Check if address is known AMM pool, router, program, or burn address
+ */
+private fun isKnownAddress(addr: String): Boolean {
+    return addr in KNOWN_AMM_POOLS || 
+           addr in KNOWN_ROUTERS || 
+           addr in KNOWN_BURN_ADDRESSES
 }
 
 internal data class ForensicsDelta(
@@ -329,6 +364,7 @@ internal fun ChainForensicsSection(
 
                         val rowsIn = rows.filter { (it[0].toLong()) * 1000 in fromTs..toTs }
                         val periodLow = (if (rowsIn.size >= 3) rowsIn else rows).minOfOrNull { it[3] } ?: 0.0
+                        val periodHigh = (if (rowsIn.size >= 3) rowsIn else rows).maxOfOrNull { it[2] } ?: 0.0
 
                         val cacheKey = "$poolAddr|$fromTs|$toTs"
                         val cachedSigs = forensicsSigsCache[cacheKey]
@@ -517,6 +553,8 @@ internal fun ChainForensicsSection(
 
                             for ((owner, usd, tokens, ts) in deltas) {
                                 if (usd >= thr) {
+                            // P0-3: Filter out known AMM pools, routers, programs
+                            if (isKnownAddress(owner)) continue
                                     val a = buys.getOrPut(owner) { ForensicsAgg() }
                                     a.usd += usd
                                     a.tokens += tokens
@@ -544,7 +582,7 @@ internal fun ChainForensicsSection(
                                         else -> "💎 هنوز هودل می‌کنه"
                                     },
                                     multiplier = if (avg > 0 && currentPrice > 0) currentPrice / avg else 0.0,
-                                    bottomTag = periodLow > 0 && avg > 0 && avg <= periodLow * 1.3,
+                                    bottomTag = periodLow > 0 && periodHigh > periodLow && avg > 0 && !avg.isNaN() && ((avg - periodLow) / (periodHigh - periodLow)) <= 0.15,
                                     maxSingleUsd = a.maxSingle
                                 )
                             }.sortedByDescending { it.boughtUsd }.take(10)
@@ -599,6 +637,7 @@ internal fun ChainForensicsSection(
                         val buys = mutableMapOf<String, ForensicsAgg>()
                         val sells = mutableMapOf<String, Double>()
                         var minPx = Double.MAX_VALUE
+                        var maxPx = 0.0
 
                         for (t in allTrades) {
                             val a = t.attributes ?: continue
@@ -609,9 +648,12 @@ internal fun ChainForensicsSection(
                             val vol = a.volume_in_usd?.toDoubleOrNull() ?: continue
                             val px = a.price_to_in_usd?.toDoubleOrNull() ?: a.price_from_in_usd?.toDoubleOrNull() ?: continue
                             if (px < minPx) minPx = px
+                            if (px > maxPx) maxPx = px
 
                             if ((a.kind ?: "").equals("buy", true)) {
                                 if (vol >= thr) {
+                                    // P0-3: Filter out known AMM pools, routers, programs
+                                    if (isKnownAddress(wallet)) continue
                                     val ag = buys.getOrPut(wallet) { ForensicsAgg() }
                                     ag.usd += vol
                                     ag.tokens += if (px > 0) vol / px else 0.0
@@ -625,6 +667,7 @@ internal fun ChainForensicsSection(
                         }
 
                         val periodLowGt = if (minPx < Double.MAX_VALUE) minPx else 0.0
+                        val periodHighGt = if (maxPx > 0.0) maxPx else 0.0
                         val list = buys.map { (w, a) ->
                             val avg = a.avgEntry()
                             val sold = sells[w] ?: 0.0
@@ -641,7 +684,7 @@ internal fun ChainForensicsSection(
                                     else -> "💎 هنوز هودل می‌کنه"
                                 },
                                 multiplier = if (avg > 0 && currentPrice > 0) currentPrice / avg else 0.0,
-                                bottomTag = periodLowGt > 0 && avg > 0 && avg <= periodLowGt * 1.3,
+                                bottomTag = periodLowGt > 0 && periodHighGt > periodLowGt && avg > 0 && !avg.isNaN() && ((avg - periodLowGt) / (periodHighGt - periodLowGt)) <= 0.15,
                                 maxSingleUsd = a.maxSingle
                             )
                         }.sortedByDescending { it.boughtUsd }.take(10)
