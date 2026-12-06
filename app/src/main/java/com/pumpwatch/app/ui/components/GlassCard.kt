@@ -12,41 +12,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.pumpwatch.app.ui.PumpWatchPalette
-
-// گزینه ۱ / قدم ۱: کارت مشترک همهٔ تب‌ها با زبان شیشه‌ای Nebula هماهنگ شد
-// (همان GlassDeep + لبهٔ نازکِ کارت‌های بازار و نبض)، با ته‌رنگ ملایم رنگ هر تب.
-// هالهٔ نئونی حذف شد. امضاها دست‌نخورده‌اند تا هیچ تبی نشکند.
+import com.pumpwatch.app.ui.design.AppColor
+import com.pumpwatch.app.ui.design.AppType
+import com.pumpwatch.app.ui.design.Radius
+import com.pumpwatch.app.ui.design.Spacing
 
 @Composable
 fun GlassCard(
     accent: Color,
     modifier: Modifier = Modifier,
-    radius: Dp = 17.dp,
-    contentPadding: Dp = 14.dp,
+    radius: Dp = Radius.card,
+    contentPadding: Dp = Spacing.s4,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(radius)
     Surface(
         modifier = modifier,
-        shape = shape,
-        color = PumpWatchPalette.GlassDeep,
-        border = BorderStroke(
-            1.dp,
-            Brush.linearGradient(
-                listOf(
-                    accent.copy(alpha = 0.38f),
-                    PumpWatchPalette.Border.copy(alpha = 0.28f)
-                )
-            )
-        ),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(radius),
+        color = AppColor.Surface,
+        border = BorderStroke(1.dp, AppColor.Divider),
+        shadowElevation = 0.dp
     ) {
         Box(modifier = Modifier.padding(contentPadding)) {
             content()
@@ -60,8 +47,8 @@ fun SourceAgeLine(
     ageSec: Long = -1L,
     tabKey: String = "",
     modifier: Modifier = Modifier,
-    prefix: String = "📡",
-    dim: Color = PumpWatchPalette.MutedDim
+    prefix: String = "",
+    dim: Color = AppColor.TextOff
 ) {
     val ageText = when {
         ageSec < 0 -> "—"
@@ -73,11 +60,10 @@ fun SourceAgeLine(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s1)
     ) {
-        Text(prefix, fontSize = 9.sp, color = dim)
-        Text(src, fontSize = 9.sp, color = dim, fontWeight = FontWeight.Medium)
-        Text("•", fontSize = 9.sp, color = dim)
-        Text(ageText, fontSize = 9.sp, color = dim)
+        Text(src, style = AppType.tiny.copy(color = dim))
+        Text("•", style = AppType.tiny.copy(color = dim))
+        Text(ageText, style = AppType.tinyNum.copy(color = dim))
     }
 }

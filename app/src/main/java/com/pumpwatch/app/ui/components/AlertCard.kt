@@ -3,7 +3,6 @@ package com.pumpwatch.app.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,15 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.pumpwatch.app.ui.design.AppColor
+import com.pumpwatch.app.ui.design.AppType
+import com.pumpwatch.app.ui.design.Radius
+import com.pumpwatch.app.ui.design.Spacing
 import com.pumpwatch.app.ui.design.TabPalette
 
-/**
- * 🚀 Commit 161 + توسعه: کارت هشدار با glassmorphism.
- * ➕ فیلدهای اختیاری contractChain/contractAddr (پیش‌فرض null → صفحه‌های دیگر بدون تغییر).
- */
 data class AlertView(
     val symbol: String,
     val type: String,
@@ -52,79 +49,141 @@ data class AlertView(
 @Composable
 fun AlertCard(a: AlertView, tabKey: String) {
     val accent = TabPalette.accent(tabKey)
-    val ctx = LocalContext.current
-    var copied by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val contractAddress = a.contractAddr
+    var copied by remember(contractAddress) { mutableStateOf(false) }
 
     GlassCard(accent = accent, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(a.emoji, fontSize = 22.sp)
-                Spacer(Modifier.width(10.dp))
-                Text(a.symbol, fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFFE6EDF3))
-                if (a.rank != null) {
-                    Text(" #${a.rank}", fontSize = 11.sp, color = Color(0xFF8B949E))
+                Surface(
+                    color = severityColor(a.severity).copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(Radius.chip)
+                ) {
+                    Text(
+                        text = a.symbol,
+                        style = AppType.sub.copy(color = severityColor(a.severity)),
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.s2,
+                            vertical = Spacing.s1
+                        )
+                    )
                 }
+
+                if (a.rank != null) {
+                    Spacer(Modifier.width(Spacing.s2))
+                    Text(text = "#${a.rank}", style = AppType.tinyNum)
+                }
+
                 Spacer(Modifier.weight(1f))
                 SeverityChip(a.severity)
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.s3))
 
-            Text(a.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = severityColor(a.severity))
+            Text(text = a.title, style = AppType.body)
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.s1))
 
-            Text(a.detail, fontSize = 11.sp, color = Color(0xFFB0B8C4), lineHeight = 16.sp)
+            Text(text = a.detail, style = AppType.sub)
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Spacing.s3))
 
-            SourceAgeLine(a.source, a.ageSec)
+            SourceAgeLine(source = a.source, ageSec = a.ageSec)
 
-            // 🚀 نوار هویت قرارداد (جلوگیری از رفتن سراغ ارز اشتباه)
-            if (a.contractAddr != null) {
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("⛓️", fontSize = 10.sp)
-                    Spacer(Modifier.width(4.dp))
-                    Text("${a.contractChain}: ", fontSize = 9.sp, color = Color(0xFFFFC107), fontWeight = FontWeight.Bold)
-                    Text(addrShort(a.contractAddr), fontSize = 9.sp, color = Color(0xFF58A6FF), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (contractAddress != null) {
+                Spacer(Modifier.height(Spacing.s2))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (a.contractChain != null) {
+                        Text(
+                            text = a.contractChain,
+                            style = AppType.tiny.copy(color = AppColor.Warn)
+                        )
+                        Spacer(Modifier.width(Spacing.s1))
+                    }
+
+                    Text(
+                        text = addrShort(contractAddress),
+                        style = AppType.tinyNum.copy(color = AppColor.Accent2),
+                        modifier = Modifier.weight(1f)
+                    )
+
                     Button(
                         onClick = {
                             try {
-                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("contract", a.contractAddr))
+                                val clipboard = context.getSystemService(
+                                    Context.CLIPBOARD_SERVICE
+                                ) as ClipboardManager
+
+                                clipboard.setPrimaryClip(
+                                    ClipData.newPlainText("contract", contractAddress)
+                                )
                                 copied = true
-                            } catch (_: Exception) { }
+                            } catch (_: Exception) {
+                                copied = false
+                            }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107).copy(alpha = 0.2f), contentColor = Color(0xFFE6EDF3)),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) { Text(if (copied) "✅" else "📋", fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AppColor.SurfaceHi,
+                            contentColor = AppColor.Text
+                        ),
+                        shape = RoundedCornerShape(Radius.chip),
+                        contentPadding = PaddingValues(
+                            horizontal = Spacing.s2,
+                            vertical = 2.dp
+                        )
+                    ) {
+                        Text(
+                            text = if (copied) "کپی شد" else "کپی",
+                            style = AppType.tiny
+                        )
+                    }
                 }
             } else if (a.contractChain != null) {
-                Spacer(Modifier.height(6.dp))
-                Text("⛓️ ${a.contractChain}", fontSize = 9.sp, color = Color(0xFF8B949E))
+                Spacer(Modifier.height(Spacing.s2))
+                Text(text = a.contractChain, style = AppType.tiny)
             }
         }
     }
 }
 
-private fun addrShort(a: String): String = if (a.length > 16) "${a.take(6)}…${a.takeLast(4)}" else a
+private fun addrShort(address: String): String =
+    if (address.length > 16) {
+        "${address.take(6)}…${address.takeLast(4)}"
+    } else {
+        address
+    }
 
 @Composable
 private fun SeverityChip(severity: Int) {
     val (label, color) = when (severity) {
-        3 -> "🔥 شدید" to Color(0xFFFF5252)
-        2 -> "⚠️ متوسط" to Color(0xFFFFC107)
-        else -> "👀 خفیف" to Color(0xFF40C4FF)
+        3 -> "شدید" to AppColor.Down
+        2 -> "متوسط" to AppColor.Warn
+        else -> "خفیف" to AppColor.Accent2
     }
-    Surface(color = color.copy(alpha = 0.15f), shape = RoundedCornerShape(10.dp)) {
-        Text(label, fontSize = 10.sp, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+
+    Surface(
+        color = color.copy(alpha = 0.15f),
+        shape = RoundedCornerShape(Radius.chip)
+    ) {
+        Text(
+            text = label,
+            style = AppType.tiny.copy(color = color),
+            modifier = Modifier.padding(
+                horizontal = Spacing.s2,
+                vertical = Spacing.s1
+            )
+        )
     }
 }
 
-private fun severityColor(sev: Int): Color = when (sev) {
-    3 -> Color(0xFFFF5252)
-    2 -> Color(0xFFFFC107)
-    else -> Color(0xFF40C4FF)
-}
+private fun severityColor(severity: Int): Color =
+    when (severity) {
+        3 -> AppColor.Down
+        2 -> AppColor.Warn
+        else -> AppColor.Accent2
+    }
