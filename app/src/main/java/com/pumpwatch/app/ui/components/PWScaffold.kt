@@ -1,6 +1,5 @@
 package com.pumpwatch.app.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,17 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.pumpwatch.app.ui.design.AppColor
+import com.pumpwatch.app.ui.design.AppType
+import com.pumpwatch.app.ui.design.Spacing
 import com.pumpwatch.app.ui.design.TabPalette
-import kotlin.random.Random
 
 @Composable
 fun PWScaffold(
@@ -32,25 +28,31 @@ fun PWScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val accent = TabPalette.accent(tabKey)
-    Box(modifier = modifier.fillMaxSize()) {
-        GalaxyBackground()
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(AppColor.Bg, AppColor.Surface.copy(alpha = 0.55f), AppColor.Bg)
+                )
+            )
+    ) {
         Column(Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF0E1622).copy(alpha = 0.85f), Color.Transparent)
-                        )
-                    )
-                    .padding(start = 20.dp, end = 20.dp, top = 44.dp, bottom = 14.dp),
+                    .padding(
+                        start = Spacing.s4,
+                        end = Spacing.s4,
+                        top = 44.dp,
+                        bottom = Spacing.s3
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color(0xFFE6EDF3))
+                Text(title, style = AppType.title)
                 Box(
                     Modifier
                         .align(Alignment.CenterStart)
-                        .padding(start = 4.dp)
                         .size(6.dp)
                         .background(accent, CircleShape)
                 )
@@ -59,53 +61,8 @@ fun PWScaffold(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = Spacing.s4),
                 content = content,
-            )
-        }
-    }
-}
-
-@Composable
-private fun GalaxyBackground() {
-    val stars = remember {
-        val r = Random(42)
-        List(90) { Triple(r.nextFloat(), r.nextFloat(), 0.4f + r.nextFloat() * 1.2f) }
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        drawRect(Color(0xFF070B12))
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFF1E3A8A).copy(alpha = 0.55f), Color.Transparent),
-                center = Offset(size.width * 0.15f, size.height * 0.45f),
-                radius = size.width * 0.7f,
-            ),
-            radius = size.width * 0.7f,
-            center = Offset(size.width * 0.15f, size.height * 0.45f),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFF6D28D9).copy(alpha = 0.40f), Color.Transparent),
-                center = Offset(size.width * 0.9f, size.height * 0.3f),
-                radius = size.width * 0.6f,
-            ),
-            radius = size.width * 0.6f,
-            center = Offset(size.width * 0.9f, size.height * 0.3f),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFF0E7490).copy(alpha = 0.30f), Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.85f),
-                radius = size.width * 0.8f,
-            ),
-            radius = size.width * 0.8f,
-            center = Offset(size.width * 0.5f, size.height * 0.85f),
-        )
-        stars.forEach { (fx, fy, rad) ->
-            drawCircle(
-                color = Color.White.copy(alpha = 0.25f + rad * 0.25f),
-                radius = rad,
-                center = Offset(fx * size.width, fy * size.height),
             )
         }
     }
