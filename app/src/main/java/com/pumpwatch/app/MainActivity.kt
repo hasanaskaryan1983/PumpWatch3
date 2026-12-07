@@ -218,6 +218,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun PumpWatchTheme(content: @Composable () -> Unit) {
     MaterialTheme(
+        typography = pwTypography(),
         colorScheme = darkColorScheme(
             primary = SpotAccent,
             onPrimary = PumpWatchPalette.Ink,
@@ -233,7 +234,15 @@ fun PumpWatchTheme(content: @Composable () -> Unit) {
             onSecondaryContainer = TextPrimary,
             error = FuturesAccent
         ),
-        content = content
+        content = {
+            androidx.compose.material3.ProvideTextStyle(
+                value = androidx.compose.ui.text.TextStyle(
+                    fontFamily = com.pumpwatch.app.ui.design.AppFontFamily
+                )
+            ) {
+                content()
+            }
+        }
     )
 }
 
@@ -790,4 +799,26 @@ private fun fmtMarketCap(cap: Double?): String = when {
     cap >= 1_000_000_000 -> String.format(Locale.US, "$%.2fB", cap / 1_000_000_000)
     cap >= 1_000_000 -> String.format(Locale.US, "$%.1fM", cap / 1_000_000)
     else -> String.format(Locale.US, "$%.0f", cap)
+}
+
+private fun pwTypography(): androidx.compose.material3.Typography {
+    val f = com.pumpwatch.app.ui.design.AppFontFamily
+    val t = androidx.compose.material3.Typography()
+    return t.copy(
+        displayLarge = t.displayLarge.copy(fontFamily = f),
+        displayMedium = t.displayMedium.copy(fontFamily = f),
+        displaySmall = t.displaySmall.copy(fontFamily = f),
+        headlineLarge = t.headlineLarge.copy(fontFamily = f),
+        headlineMedium = t.headlineMedium.copy(fontFamily = f),
+        headlineSmall = t.headlineSmall.copy(fontFamily = f),
+        titleLarge = t.titleLarge.copy(fontFamily = f),
+        titleMedium = t.titleMedium.copy(fontFamily = f),
+        titleSmall = t.titleSmall.copy(fontFamily = f),
+        bodyLarge = t.bodyLarge.copy(fontFamily = f),
+        bodyMedium = t.bodyMedium.copy(fontFamily = f),
+        bodySmall = t.bodySmall.copy(fontFamily = f),
+        labelLarge = t.labelLarge.copy(fontFamily = f),
+        labelMedium = t.labelMedium.copy(fontFamily = f),
+        labelSmall = t.labelSmall.copy(fontFamily = f)
+    )
 }
