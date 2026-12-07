@@ -1,4 +1,8 @@
 package com.pumpwatch.app
+import com.pumpwatch.app.ui.components.NumText
+import com.pumpwatch.app.ui.design.formatPrice
+import com.pumpwatch.app.ui.design.Radius
+import com.pumpwatch.app.ui.design.AppColor
 
 import android.Manifest
 import android.content.ClipData
@@ -417,7 +421,7 @@ private fun ContractRow(ctx: Context, coinId: String, symbol: String, contractRe
                     colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent else ContractGold),
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) { Text(if (copied.value) "✅" else "📋 کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
+                ) { Text(if (copied.value) "✅" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
             }
             wrapped != null -> {
                 Text("${wrapped.first} · پیچیده: ", fontSize = 9.sp, color = ContractGold, fontWeight = FontWeight.Bold)
@@ -430,7 +434,7 @@ private fun ContractRow(ctx: Context, coinId: String, symbol: String, contractRe
                     colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent else ContractGold),
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) { Text(if (copied.value) "✅" else "📋 کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
+                ) { Text(if (copied.value) "✅" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
             }
             else -> {
                 Text("⛓️ بومی — بدون کانترکت", fontSize = 9.sp, color = TextSecondary, modifier = Modifier.weight(1f))
@@ -439,7 +443,7 @@ private fun ContractRow(ctx: Context, coinId: String, symbol: String, contractRe
                     colors = ButtonDefaults.buttonColors(containerColor = PumpWatchPalette.Glass, contentColor = PumpWatchPalette.Text),
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) { Text("📋 کپی نماد", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
+                ) { Text("کپی نماد", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -550,7 +554,7 @@ fun MarketScreen(onCoinClick: (CoinMarket) -> Unit) {
     else filteredCoins.filter { it.symbol.contains(query, true) || it.name.contains(query, true) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(DarkBackground),
+        modifier = Modifier.fillMaxSize().background(AppColor.Bg),
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
@@ -608,7 +612,7 @@ fun MarketScreen(onCoinClick: (CoinMarket) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            "⚠️ خطا در دریافت داده",
+                            "خطا در دریافت داده",
                             color = FuturesAccent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -634,7 +638,7 @@ fun MarketScreen(onCoinClick: (CoinMarket) -> Unit) {
             envelope?.status == DataStatus.EMPTY_VALID -> item {
                 Surface(color = DarkSurface, shape = RoundedCornerShape(18.dp)) {
                     Text(
-                        "😴 هیچ دارایی‌ای یافت نشد — ممکن است فیلتر جست‌وجو خیلی خاص باشد یا بازار در حالت غیرعادی است.",
+                        "هیچ دارایی‌ای یافت نشد — ممکن است فیلتر جست‌وجو خیلی خاص باشد یا بازار در حالت غیرعادی است.",
                         color = TextSecondary,
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         textAlign = TextAlign.Center,
@@ -650,7 +654,7 @@ fun MarketScreen(onCoinClick: (CoinMarket) -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "⚠️ داده‌های ناقص: برخی صفحات از CoinGecko دریافت نشدند. نتایج زیر فقط بر اساس داده‌های موجود است.",
+                        "داده‌های ناقص: برخی صفحات از CoinGecko دریافت نشدند. نتایج زیر فقط بر اساس داده‌های موجود است.",
                         color = FreshYellow,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -697,9 +701,9 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
     val hasRange = rangeLow != null && rangeHigh != null && rangeHigh > rangeLow
 
     Surface(
-        color = PumpWatchPalette.GlassDeep,
-        shape = RoundedCornerShape(17.dp),
-        border = BorderStroke(1.dp, PumpWatchPalette.Border.copy(alpha = 0.34f)),
+        color = AppColor.Surface,
+        shape = RoundedCornerShape(Radius.card),
+        border = BorderStroke(1.dp, AppColor.Divider),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -707,11 +711,11 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(color = SpotAccent.copy(alpha = 0.12f), shape = RoundedCornerShape(15.dp)) {
+                Surface(color = AppColor.SurfaceHi, shape = RoundedCornerShape(Radius.chip)) {
                     Text(
                         coin.symbol.take(1).uppercase(Locale.US),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        color = SpotAccent,
+                        color = AppColor.Accent2,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black
                     )
@@ -724,9 +728,9 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
                     Text("${coin.name}  ·  ${fmtMarketCap(coin.market_cap)}", color = TextSecondary, fontSize = 10.sp, maxLines = 1)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(fmtPrice(coin.current_price), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                    NumText(formatPrice(coin.current_price), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AppColor.Text)
                     Surface(color = changeColor.copy(alpha = 0.11f), shape = RoundedCornerShape(8.dp)) {
-                        Text(changeText, color = changeColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                        NumText(changeText, color = changeColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                     }
                 }
             }
@@ -735,7 +739,7 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("بازهٔ ۲۴ ساعت", color = TextSecondary, fontSize = 9.sp)
                         Spacer(Modifier.weight(1f))
-                        Text("${fmtPrice(rangeLow!!)}  —  ${fmtPrice(rangeHigh!!)}", color = TextSecondary, fontSize = 9.sp)
+                        NumText("${formatPrice(rangeLow!!)} — ${formatPrice(rangeHigh!!)}", color = AppColor.TextSub, fontSize = 9.sp)
                     }
                     MarketRangeBar(rangeLow!!, rangeHigh!!, coin.current_price, changeColor)
                 }
@@ -787,7 +791,7 @@ private fun MarketLink(coin: CoinMarket, context: Context) {
     )
 }
 
-private fun fmtPrice(p: Double): String = when {
+private fun formatPrice(p: Double): String = when {
     p >= 1000 -> String.format(Locale.US, "$%.2f", p)
     p >= 1 -> String.format(Locale.US, "$%.4f", p)
     p >= 0.01 -> String.format(Locale.US, "$%.5f", p)
