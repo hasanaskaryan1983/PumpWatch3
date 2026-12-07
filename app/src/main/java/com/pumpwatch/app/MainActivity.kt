@@ -1,6 +1,5 @@
 package com.pumpwatch.app
 import com.pumpwatch.app.ui.components.NumText
-import com.pumpwatch.app.ui.design.formatPrice
 import com.pumpwatch.app.ui.design.Radius
 import com.pumpwatch.app.ui.design.AppColor
 
@@ -728,7 +727,7 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
                     Text("${coin.name}  ·  ${fmtMarketCap(coin.market_cap)}", color = TextSecondary, fontSize = 10.sp, maxLines = 1)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    NumText(formatPrice(coin.current_price), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AppColor.Text)
+                    NumText(com.pumpwatch.app.ui.design.formatPrice(coin.current_price), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AppColor.Text)
                     Surface(color = changeColor.copy(alpha = 0.11f), shape = RoundedCornerShape(8.dp)) {
                         NumText(changeText, color = changeColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                     }
@@ -739,7 +738,7 @@ fun CoinCard(coin: CoinMarket, contractRef: ContractRef?, onClick: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("بازهٔ ۲۴ ساعت", color = TextSecondary, fontSize = 9.sp)
                         Spacer(Modifier.weight(1f))
-                        NumText("${formatPrice(rangeLow!!)} — ${formatPrice(rangeHigh!!)}", color = AppColor.TextSub, fontSize = 9.sp)
+                        NumText("${com.pumpwatch.app.ui.design.formatPrice(rangeLow!!)} — ${com.pumpwatch.app.ui.design.formatPrice(rangeHigh!!)}", color = AppColor.TextSub, fontSize = 9.sp)
                     }
                     MarketRangeBar(rangeLow!!, rangeHigh!!, coin.current_price, changeColor)
                 }
@@ -791,7 +790,7 @@ private fun MarketLink(coin: CoinMarket, context: Context) {
     )
 }
 
-private fun formatPrice(p: Double): String = when {
+private fun fmtPrice(p: Double): String = when {
     p >= 1000 -> String.format(Locale.US, "$%.2f", p)
     p >= 1 -> String.format(Locale.US, "$%.4f", p)
     p >= 0.01 -> String.format(Locale.US, "$%.5f", p)
