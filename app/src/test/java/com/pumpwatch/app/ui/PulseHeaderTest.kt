@@ -28,7 +28,7 @@ class PulseHeaderTest {
         val t = dominanceText(null, 51.2)
         assertTrue(t.contains("(cached)"))
         assertTrue(t.contains("51.2%"))
-        assertTrue(t.contains("⚠️"))
+        assertFalse("cached label must not carry warning emoji", t.contains("⚠️"))
     }
 
     @Test
@@ -39,10 +39,10 @@ class PulseHeaderTest {
     }
 
     @Test
-    fun `capChange fresh negative keeps sign and globe`() {
+    fun `capChange fresh negative keeps sign`() {
         val t = capChangeText(-1.25, null)
         assertTrue(t.contains("-1.25%"))
-        assertTrue(t.contains("🌍"))
+        assertFalse("fresh capChange must not carry globe emoji", t.contains("🌍"))
     }
 
     @Test
