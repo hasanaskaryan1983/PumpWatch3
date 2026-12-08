@@ -62,9 +62,9 @@ private val HGray = PumpWatchPalette.Muted
 private val HCard = PumpWatchPalette.Glass
 
 private fun translateFng(s: String?): String = when (s) {
-    "Extreme Fear" -> "ترس شدید 😱"
-    "Fear" -> "ترس 😨"
-    "Neutral" -> "خنثی 😐"
+    "Extreme Fear" -> "ترس شدید"
+    "Fear" -> "ترس"
+    "Neutral" -> "خنثی"
     "Greed" -> "طمع 🤑"
     "Extreme Greed" -> "طمع شدید 🚀"
     else -> ""
@@ -80,13 +80,13 @@ private fun fngColor(v: Int?): Color = when {
 
 internal fun dominanceText(fresh: Double?, cached: Double?): String = when {
     fresh != null -> String.format(Locale.US, "%.1f%%", fresh)
-    cached != null -> "⚠️ ${String.format(Locale.US, "%.1f%%", cached)} (cached)"
+    cached != null -> "${String.format(Locale.US, "%.1f%%", cached)} (cached)"
     else -> "⚠️ ناموجود"
 }
 
 internal fun capChangeText(fresh: Double?, cached: Double?): String = when {
-    fresh != null -> String.format(Locale.US, "%+.2f%% 🌍", fresh)
-    cached != null -> "⚠️ ${String.format(Locale.US, "%+.2f%%", cached)} (cached)"
+    fresh != null -> String.format(Locale.US, "%+.2f%%", fresh)
+    cached != null -> "${String.format(Locale.US, "%+.2f%%", cached)} (cached)"
     else -> "⚠️ ناموجود"
 }
 

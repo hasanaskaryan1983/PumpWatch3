@@ -417,10 +417,10 @@ private fun ContractRow(ctx: Context, coinId: String, symbol: String, contractRe
                 )
                 Button(
                     onClick = { copy("contract", contractRef.address) },
-                    colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent else ContractGold),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent.copy(alpha = 0.16f) else ContractGold.copy(alpha = 0.16f)),
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) { Text(if (copied.value) "✅" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
+                ) { Text(if (copied.value) "کپی شد" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
             }
             wrapped != null -> {
                 Text("${wrapped.first} · پیچیده: ", fontSize = 9.sp, color = ContractGold, fontWeight = FontWeight.Bold)
@@ -430,13 +430,13 @@ private fun ContractRow(ctx: Context, coinId: String, symbol: String, contractRe
                 )
                 Button(
                     onClick = { copy("contract", wrapped.second) },
-                    colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent else ContractGold),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (copied.value) SpotAccent.copy(alpha = 0.16f) else ContractGold.copy(alpha = 0.16f)),
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) { Text(if (copied.value) "✅" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
+                ) { Text(if (copied.value) "کپی شد" else "کپی", fontSize = 9.sp, color = PumpWatchPalette.Text, fontWeight = FontWeight.Bold) }
             }
             else -> {
-                Text("⛓️ بومی — بدون کانترکت", fontSize = 9.sp, color = TextSecondary, modifier = Modifier.weight(1f))
+                Text("بومی — بدون کانترکت", fontSize = 9.sp, color = TextSecondary, modifier = Modifier.weight(1f))
                 Button(
                     onClick = { copy("symbol", symbol.uppercase(Locale.US)) },
                     colors = ButtonDefaults.buttonColors(containerColor = PumpWatchPalette.Glass, contentColor = PumpWatchPalette.Text),
