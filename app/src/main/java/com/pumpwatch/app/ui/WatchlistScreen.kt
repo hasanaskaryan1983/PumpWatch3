@@ -217,10 +217,8 @@ fun WatchlistScreen(
         }
     }
 
-    // 🚀 P1-1: جلوگیری از فراخوانی شبکه در تست‌های UI (Robolectric)
-    val isTestRun = java.lang.Boolean.getBoolean("pumpwatch.test.mode")
     LaunchedEffect(selectedCategory) {
-        if (!isTestRun &&
+        if (initialGroups == null &&
             (categories.value.getOrNull(selectedCategory)?.coins?.isNotEmpty() == true) &&
             marketState is WatchlistMarketState.Idle
         ) {
